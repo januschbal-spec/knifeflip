@@ -1,6 +1,10 @@
 name: build
 on: [pull_request, push]
 
+defaults:
+  run:
+    working-directory: knifeflip-1.21.11
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -22,4 +26,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Artifacts
-          path: build/libs/
+          path: knifeflip-1.21.11/build/libs/
