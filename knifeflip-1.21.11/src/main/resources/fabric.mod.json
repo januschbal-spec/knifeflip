@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "knifeflip",
+  "version": "${version}",
+  "name": "Knife Flip",
+  "description": "Rein kosmetisch und nur clientseitig: Per Taste ein Messer in die leere Hand ziehen und flippen.",
+  "authors": ["Du"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.knifeflip.KnifeFlipClient"]
+  },
+  "mixins": [
+    { "config": "knifeflip.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
