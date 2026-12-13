@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -25,6 +26,9 @@ public class KnifeFlipClient implements ClientModInitializer {
 				"key.knifeflip.draw", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
 		KeyMapping flipKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.knifeflip.flip", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
+
+		// Pinke/lila Streifen beim Flippen
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("knifeflip", "streaks"), KnifeStreaks::render);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			KnifeState.tick();
@@ -49,9 +53,13 @@ public class KnifeFlipClient implements ClientModInitializer {
 				}
 			}
 
+			// H drücken = Dauer-Flip an: Das Messer spinnt immer weiter abwechselnd links und rechts,
+			// bis du ein Item in der Hotbar wählst (dann verschwindet das Messer) oder H erneut drückst.
 			while (flipKey.consumeClick()) {
-				if (KnifeState.isDrawn()) {
-					KnifeState.startFlip();
+				KnifeState.toggleAutoFlip();
+			}
+			if (KnifeState.isAutoFlip() && KnifeState.isDrawn()) {
+				if (KnifeState.startFlip()) {
 					play(client, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6f);
 				}
 			}
