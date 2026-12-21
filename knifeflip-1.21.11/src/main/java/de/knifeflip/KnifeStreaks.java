@@ -1,53 +1,69 @@
 package de.knifeflip;
 
+import java.util.ArrayDeque;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Pinke und lila Speed-Streifen links/rechts am Bildschirm, während das Karambit geflippt wird. */
+/**
+ * Schweif: kleine Linien hinter dem Messer, die nur ganz kurz bleiben und schnell verblassen.
+ * Rein optisch auf dem Bildschirm, nur clientseitig.
+ */
 public class KnifeStreaks {
-	private static final int PINK = 0xFF4FD8;
-	private static final int PURPLE = 0xA55BFF;
-	private static final int GLOW = 0xFFD9F7;
+	// ===== Einstellbar =====
+	/** Etwa wo das Messer waagerecht auf dem Bildschirm sitzt (Anteil der Breite). */
+	private static final float KNIFE_X = 0.60f;
+	/** Drei Höhen (Klingenspitze, Mitte, Ring) – Anteil der Bildschirmhöhe. */
+	private static final float[] LEVEL_Y = {0.46f, 0.57f, 0.68f};
+	/** Wie weit der Schweif seitlich mit dem Messer ausschlägt (Anteil der Breite). */
+	private static final float SWEEP = 0.14f;
+	/** Wie lange eine Linie sichtbar bleibt (Millisekunden). */
+	private static final long LIFETIME_MS = 170L;
+	private static final int[] COLORS = {0xB86CFF, 0xFF4FD8, 0xE9C9FF};
+	// =======================
 
-	// Länge der einzelnen Streifen (Anteil der Bildschirmbreite) – feste Werte, damit nichts flackert
-	private static final float[] LEN = {0.22f, 0.34f, 0.16f, 0.30f, 0.24f, 0.38f, 0.18f, 0.28f};
+	private record Sample(float x, int dir, long ms) {}
 
-	public static void render(GuiGraphics g, DeltaTracker tickCounter) {
-		if (!KnifeState.isDrawn()) return;
-		float[] state = KnifeState.streakState();
-		draw(g, state[0], -1);
-		draw(g, state[1], 1);
-	}
+	private static final ArrayDeque<Sample> SAMPLES = new ArrayDeque<>();
 
 	private static int argb(float alpha01, int rgb) {
 		int a = Math.max(0, Math.min(255, (int) (alpha01 * 255f)));
 		return (a << 24) | (rgb & 0xFFFFFF);
 	}
 
-	private static void draw(GuiGraphics g, float p, int dir) {
-		if (p < 0f) return;
+	public static void render(GuiGraphics g, DeltaTracker tickCounter) {
+		long now = System.nanoTime() / 1_000_000L;
+
+		if (!KnifeState.isDrawn()) {
+			SAMPLES.clear();
+			return;
+		}
+		if (KnifeState.isFlipping()) {
+			SAMPLES.addLast(new Sample(KNIFE_X + KnifeState.lateralOffset() * SWEEP, KnifeState.flipDirection(), now));
+		}
+		while (!SAMPLES.isEmpty() && now - SAMPLES.peekFirst().ms() > LIFETIME_MS) {
+			SAMPLES.pollFirst();
+		}
+		if (SAMPLES.isEmpty()) return;
+
 		int w = g.guiWidth();
 		int h = g.guiHeight();
+		int thick = Math.max(2, h / 200);
 
-		float ease = 1f - (1f - p) * (1f - p) * (1f - p);
-		float fade = (float) Math.pow(1f - p, 1.2);
-		float startX = w * 0.60f; // ungefähr die Position des Messers
-
-		for (int i = 0; i < LEN.length; i++) {
-			int y = (int) (h * (0.46f + i * 0.048f));
-			float stagger = (i % 2 == 0 ? 0f : 0.04f) * w;
-			float head = startX + dir * (w * 0.50f * ease + stagger);
-			float tail = head - dir * (LEN[i] * w);
-
-			int x1 = (int) Math.max(0, Math.min(head, tail));
-			int x2 = (int) Math.min(w, Math.max(head, tail));
-			if (x2 <= x1) continue;
-
-			int thick = Math.max(2, h / 130) + (i % 3 == 0 ? 2 : 0);
-			int color = (i % 2 == 0) ? PINK : PURPLE;
-
-			g.fill(x1, y, x2, y + thick, argb(0.75f * fade, color));
-			g.fill(x1, y + thick / 2, x2, y + thick / 2 + 1, argb(0.55f * fade, GLOW)); // heller Kern
+		int i = 0;
+		for (Sample s : SAMPLES) {
+			float f = 1f - (now - s.ms()) / (float) LIFETIME_MS; // 1 = ganz frisch, 0 = weg
+			float alpha = f * f * 0.9f;
+			int len = (int) (w * 0.035f * (0.4f + f));
+			int x = (int) (s.x() * w);
+			// Die Linie zieht hinter dem Messer her (entgegen der Flip-Richtung)
+			int x1 = s.dir() > 0 ? x - len : x;
+			int x2 = x1 + len;
+			for (int j = 0; j < LEVEL_Y.length; j++) {
+				int y = (int) (LEVEL_Y[j] * h);
+				int color = COLORS[(i + j) % COLORS.length];
+				g.fill(x1, y, x2, y + thick, argb(alpha, color));
+			}
+			i++;
 		}
 	}
 }
