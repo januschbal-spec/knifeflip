@@ -55,6 +55,9 @@ public abstract class ItemInHandRendererMixin {
 						poseStack, collector, light);
 				poseStack.popPose();
 
+				// 3) leuchtender Schweif hinter der Klinge
+				KnifeState.submitTrail(collector, poseStack, partialTick, side);
+
 				poseStack.popPose();
 			} finally {
 				knifeflip$rendering = false;
