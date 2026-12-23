@@ -20,13 +20,13 @@ import org.joml.Vector3f;
 public class KnifeState {
 	// ===== Hier kannst du Position, Größe und Tempo einstellen =====
 	/** Hand + Messer Richtung Bildschirmmitte (größer = weiter nach links, bei Rechtshändern). */
-	private static final float BASE_X = 0.30f;
+	private static final float BASE_X = 0.12f;
 	/** Hand + Messer nach oben (negativ = nach unten). */
-	private static final float BASE_Y = 0.14f;
+	private static final float BASE_Y = 0.38f;
 	/** Hand + Messer zur Kamera (positiv = näher). */
-	private static final float BASE_Z = 0.06f;
+	private static final float BASE_Z = 0.0f;
 	/** Gesamtgröße von Hand + Messer. */
-	private static final float BASE_SCALE = 1.25f;
+	private static final float BASE_SCALE = 1.0f;
 	/** Verschiebung des Messers relativ zur Hand (falls es nicht genau in der Faust sitzt). */
 	private static final float KNIFE_DX = 0.0f, KNIFE_DY = 0.0f, KNIFE_DZ = 0.0f;
 	/** Dauer eines ganzen Tricks in Ticks (20 Ticks = 1 Sekunde). Kleiner = schneller. */
@@ -34,7 +34,7 @@ public class KnifeState {
 	/** Anzahl Umdrehungen beim Ring-Spin. */
 	private static final float SPIN_TURNS = 6f;
 	/** Wurfhöhe (in Blöcken). */
-	private static final float TOSS_HEIGHT = 0.55f;
+	private static final float TOSS_HEIGHT = 0.45f;
 	/** Neigung der Spin-Ebene in Grad (macht aus dem Kreis eine Ellipse wie im Video). */
 	private static final float TILT = 38f;
 	// ================================================================
@@ -47,9 +47,9 @@ public class KnifeState {
 	private static final float PX = 0.56f, PY = -0.52f, PZ = -0.72f; // Handposition (Item-Ursprung)
 
 	// Punkte am Messer (Modelleinheiten relativ zum Ring) und Umrechnung in Blöcke
-	private static final float MODEL_UNIT = 0.9f / 16f; // Display-Skalierung / 16
-	private static final float[] BLADE_MID = {-7.49f, -2.32f};
-	private static final float[] BLADE_TIP = {-10.25f, -0.07f};
+	private static final float MODEL_UNIT = 0.85f / 16f; // Display-Skalierung / 16
+	private static final float[] BLADE_MID = {-6.14f, -1.43f};
+	private static final float[] BLADE_TIP = {-7.77f, 0.73f};
 
 	private static final int PINK = 0xFF4FD8, PURPLE = 0x9B4DFF;
 
@@ -255,8 +255,8 @@ public class KnifeState {
 		float t = cycleProgress(partialTick);
 		if (t < 0f) return;
 
-		final int n = 18;
-		final float step = 0.5f / CYCLE_TICKS; // zeitlicher Abstand der Stützpunkte
+		final int n = 14;
+		final float step = 0.45f / CYCLE_TICKS; // zeitlicher Abstand der Stützpunkte
 		float[][] a = new float[n][];
 		float[][] b = new float[n][];
 		float[][] c = new float[n][];
@@ -284,12 +284,12 @@ public class KnifeState {
 				int col0 = mix(1f - f0), col1 = mix(1f - f1);
 				// Kern: Mitte -> Spitze
 				quad(vc, pose, a[i], b[i], b[i + 1], a[i + 1],
-						argb(0.55f * f0 * f0, col0), argb(0.65f * f0 * f0, col0),
-						argb(0.65f * f1 * f1, col1), argb(0.55f * f1 * f1, col1));
+						argb(0.30f * f0 * f0, col0), argb(0.42f * f0 * f0, col0),
+						argb(0.42f * f1 * f1, col1), argb(0.30f * f1 * f1, col1));
 				// Glühen: Spitze -> außen
 				quad(vc, pose, b[i], c[i], c[i + 1], b[i + 1],
-						argb(0.32f * f0 * f0, col0), argb(0.0f, col0),
-						argb(0.0f, col1), argb(0.32f * f1 * f1, col1));
+						argb(0.16f * f0 * f0, col0), argb(0.0f, col0),
+						argb(0.0f, col1), argb(0.16f * f1 * f1, col1));
 			}
 		});
 	}
