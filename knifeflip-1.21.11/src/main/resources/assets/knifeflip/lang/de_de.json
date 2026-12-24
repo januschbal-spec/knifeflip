@@ -1,5 +1,19 @@
 {
   "key.knifeflip.draw": "Messer ziehen / wegstecken",
   "key.knifeflip.flip": "Messer flippen",
-  "key.category.knifeflip.keys": "Knife Flip"
+  "key.category.knifeflip.keys": "Knife Flip",
+  "key.knifeflip.tune": "Einstellmodus an/aus (speichert beim Beenden)",
+  "key.knifeflip.up": "Einstellen: hoch",
+  "key.knifeflip.down": "Einstellen: runter",
+  "key.knifeflip.left": "Einstellen: links",
+  "key.knifeflip.right": "Einstellen: rechts",
+  "key.knifeflip.near": "Einstellen: naeher",
+  "key.knifeflip.far": "Einstellen: weiter weg",
+  "key.knifeflip.rotl": "Einstellen: drehen links",
+  "key.knifeflip.rotr": "Einstellen: drehen rechts",
+  "key.knifeflip.big": "Einstellen: groesser",
+  "key.knifeflip.small": "Einstellen: kleiner",
+  "key.knifeflip.all": "Einstellen: Hand und Messer zusammen (gedrueckt halten)",
+  "key.knifeflip.reset": "Einstellen: zuruecksetzen",
+  "key.knifeflip.trail": "Schweif an/aus"
 }

@@ -44,19 +44,42 @@ public abstract class ItemInHandRendererMixin {
 				poseStack.pushPose();
 				KnifeState.applyBase(poseStack, partialTick, side);
 
-				// 1) die Hand
+				// 1) die Hand (wird beim Trick kleiner und rutscht aus dem Weg)
+				poseStack.pushPose();
+				KnifeState.applyArm(poseStack, partialTick, side);
 				this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, stack, equipProgress, poseStack,
 						collector, light);
+				poseStack.popPose();
 
-				// 2) das Messer – nur das dreht sich um den Finger
+				// 2) Schweif: durchsichtige Nachbilder, die dem Messer hinterherziehen (zuerst die ältesten)
+				if (KnifeState.trailEnabled()) {
+					for (int i = KnifeState.GHOSTS; i >= 1; i--) {
+						float ti = KnifeState.ghostTime(partialTick, i);
+						if (ti < 0f) continue;
+						poseStack.pushPose();
+						KnifeState.applyGhostPose(poseStack, ti, side, i);
+						this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.ghostStack(i - 1),
+								equipProgress, poseStack, collector, light);
+						poseStack.popPose();
+					}
+				}
+
+				// 3) das Messer – nur das dreht sich um den Finger
 				poseStack.pushPose();
 				KnifeState.applySpin(poseStack, partialTick, side);
 				this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.stack(), equipProgress,
 						poseStack, collector, light);
 				poseStack.popPose();
 
-				// 3) leuchtender Schweif hinter der Klinge
-				KnifeState.submitTrail(collector, poseStack, partialTick, side);
+				// 4) Schlag-Effekt: lila Halbmond (nur kurz nach einem Linksklick)
+				float slash = KnifeState.slashProgress(partialTick);
+				if (slash >= 0f) {
+					poseStack.pushPose();
+					KnifeState.applySlashPose(poseStack, slash, side);
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.slashStack(slash),
+							equipProgress, poseStack, collector, light);
+					poseStack.popPose();
+				}
 
 				poseStack.popPose();
 			} finally {

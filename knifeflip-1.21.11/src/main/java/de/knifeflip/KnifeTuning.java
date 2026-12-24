@@ -1,0 +1,83 @@
+package de.knifeflip;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+import net.fabricmc.loader.api.FabricLoader;
+
+/**
+ * Einstellungen, die du im Spiel selbst verändern kannst (Taste K = Einstellmodus).
+ * Sie werden in der Datei config/knifeflip.properties gespeichert.
+ */
+public class KnifeTuning {
+	// Messer relativ zur Hand (in Blöcken / Grad / Faktor)
+	public static float knifeDx = 0f, knifeDy = 0f, knifeDz = 0.10f, knifeRot = 0f, knifeScale = 1f;
+	// Hand + Messer zusammen
+	public static float baseDx = 0f, baseDy = 0f, baseScale = 1f;
+	// Schweif (Nachbilder) an/aus
+	public static boolean trail = true;
+
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve("knifeflip.properties");
+	}
+
+	private static float get(Properties p, String key, float def) {
+		try {
+			return Float.parseFloat(p.getProperty(key, String.valueOf(def)));
+		} catch (NumberFormatException e) {
+			return def;
+		}
+	}
+
+	public static void reset() {
+		knifeDx = 0f;
+		knifeDy = 0f;
+		knifeDz = 0.10f;
+		knifeRot = 0f;
+		knifeScale = 1f;
+		baseDx = 0f;
+		baseDy = 0f;
+		baseScale = 1f;
+	}
+
+	public static void load() {
+		Path f = file();
+		if (!Files.exists(f)) return;
+		try (InputStream in = Files.newInputStream(f)) {
+			Properties p = new Properties();
+			p.load(in);
+			knifeDx = get(p, "knifeDx", knifeDx);
+			knifeDy = get(p, "knifeDy", knifeDy);
+			knifeDz = get(p, "knifeDz", knifeDz);
+			knifeRot = get(p, "knifeRot", knifeRot);
+			knifeScale = get(p, "knifeScale", knifeScale);
+			baseDx = get(p, "baseDx", baseDx);
+			baseDy = get(p, "baseDy", baseDy);
+			baseScale = get(p, "baseScale", baseScale);
+			trail = Boolean.parseBoolean(p.getProperty("trail", String.valueOf(trail)));
+		} catch (IOException | RuntimeException e) {
+			// Datei kaputt: Standardwerte bleiben
+		}
+	}
+
+	public static void save() {
+		Properties p = new Properties();
+		p.setProperty("knifeDx", String.valueOf(knifeDx));
+		p.setProperty("knifeDy", String.valueOf(knifeDy));
+		p.setProperty("knifeDz", String.valueOf(knifeDz));
+		p.setProperty("knifeRot", String.valueOf(knifeRot));
+		p.setProperty("knifeScale", String.valueOf(knifeScale));
+		p.setProperty("baseDx", String.valueOf(baseDx));
+		p.setProperty("baseDy", String.valueOf(baseDy));
+		p.setProperty("baseScale", String.valueOf(baseScale));
+		p.setProperty("trail", String.valueOf(trail));
+		try (OutputStream out = Files.newOutputStream(file())) {
+			p.store(out, "Knife Flip - Einstellungen (werden im Spiel mit der Taste K veraendert)");
+		} catch (IOException e) {
+			// ignorieren
+		}
+	}
+}

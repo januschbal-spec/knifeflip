@@ -1,16 +1,11 @@
 package de.knifeflip;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /**
  * Rein clientseitiger Zustand: Karambit gezogen? Läuft gerade der Trick?
@@ -46,18 +41,19 @@ public class KnifeState {
 
 	private static final float PX = 0.56f, PY = -0.52f, PZ = -0.72f; // Handposition (Item-Ursprung)
 
-	// Punkte am Messer (Modelleinheiten relativ zum Ring) und Umrechnung in Blöcke
-	private static final float MODEL_UNIT = 0.85f / 16f; // Display-Skalierung / 16
-	private static final float[] BLADE_MID = {-6.14f, -1.43f};
-	private static final float[] BLADE_TIP = {-7.77f, 0.73f};
-
-	private static final int PINK = 0xFF4FD8, PURPLE = 0x9B4DFF;
+	// Nachbilder (Schweif): so viele Kopien des Messers hängen hinterher
+	public static final int GHOSTS = 6;
+	private static final float GHOST_GAP = 0.55f / CYCLE_TICKS; // zeitlicher Abstand zwischen den Nachbildern
 
 	private static boolean drawn = false;
 	private static int drawAge = 0;
 	private static int idleAge = 0;
 	private static int trickLeft = 0;
 	private static boolean autoFlip = false; // Dauer-Trick an/aus
+
+	/** Schlag-Effekt (Linksklick): lila Halbmond-Schwung */
+	public static final int SLASH_TICKS = 8;
+	private static int slashLeft = 0;
 
 	/** Nur zur Darstellung (Stock mit eigenem Modell). Wird nie an den Server gesendet. */
 	private static ItemStack knifeStack;
@@ -80,6 +76,7 @@ public class KnifeState {
 			drawAge = 0;
 			idleAge = 0;
 			trickLeft = 0;
+			slashLeft = 0;
 			autoFlip = false; // Messer weg (z. B. Item in der Hotbar gewählt) = Dauer-Trick aus
 		}
 	}
@@ -106,6 +103,7 @@ public class KnifeState {
 		if (drawn && drawAge < DRAW_TICKS) drawAge++;
 		if (drawn) idleAge++;
 		if (trickLeft > 0) trickLeft--;
+		if (slashLeft > 0) slashLeft--;
 	}
 
 	// ----- Hilfen -----
@@ -134,9 +132,10 @@ public class KnifeState {
 	public static void applyBase(PoseStack ps, float partialTick, float side) {
 		final float px = PX * side;
 
-		ps.translate(BASE_X * side, BASE_Y, BASE_Z);
+		ps.translate(BASE_X * side + KnifeTuning.baseDx, BASE_Y + KnifeTuning.baseDy, BASE_Z);
 		ps.translate(px, PY, PZ);
-		ps.scale(BASE_SCALE, BASE_SCALE, BASE_SCALE);
+		float bs = BASE_SCALE * KnifeTuning.baseScale;
+		ps.scale(bs, bs, bs);
 		ps.translate(-px, -PY, -PZ);
 
 		float d = clamp01((drawAge + partialTick) / DRAW_TICKS);
@@ -157,7 +156,7 @@ public class KnifeState {
 	/** Nur fürs Messer: Ziehen, Idle-Wippen oder der Trick (Hand bleibt dabei ruhig). */
 	public static void applySpin(PoseStack ps, float partialTick, float side) {
 		final float px = PX * side;
-		ps.translate(KNIFE_DX * side, KNIFE_DY, KNIFE_DZ);
+		knifeFrame(ps, side);
 
 		// Ziehen: Messer wird hochgeschnippt und dreht sich fast einmal in die Hand
 		float d = clamp01((drawAge + partialTick) / DRAW_TICKS);
@@ -179,6 +178,89 @@ public class KnifeState {
 		} else {
 			spinPose(ps, t, side);
 		}
+
+		// Beim Schlagen: Messer schlägt nach vorne durch
+		float su = slashProgress(partialTick);
+		if (su >= 0f) {
+			float swing = (float) Math.sin(Math.PI * Math.min(1f, su * 1.25f));
+			ps.translate(px, PY, PZ);
+			ps.mulPose(Axis.ZP.rotationDegrees(side * 85f * swing));
+			ps.translate(0f, 0f, -0.05f * swing);
+			ps.translate(-px, -PY, -PZ);
+		}
+	}
+
+	// ----- Arm kleiner machen, solange der Trick läuft -----
+
+	private static float armEnvelope(float partialTick) {
+		float t = cycleProgress(partialTick);
+		if (t < 0f) return 0f;
+		return clamp01(Math.min(Math.min(t / 0.06f, (1f - t) / 0.10f), 1f));
+	}
+
+	/** Nur für die Hand/den Arm: schrumpft und rutscht beim Trick etwas aus dem Weg. */
+	public static void applyArm(PoseStack ps, float partialTick, float side) {
+		float e = armEnvelope(partialTick);
+		if (e <= 0f) return;
+		e = e * e * (3f - 2f * e);
+		final float px = PX * side;
+		ps.translate(0.07f * side * e, -0.12f * e, 0f);
+		ps.translate(px, PY, PZ);
+		float sc = 1f - 0.40f * e;
+		ps.scale(sc, sc, sc);
+		ps.translate(-px, -PY, -PZ);
+	}
+
+	// ----- Schlag-Effekt -----
+
+	private static final ItemStack[] SLASH_STACKS = new ItemStack[3];
+
+	/** Startet den Schlag. Gibt true zurück, wenn er gestartet wurde. */
+	public static boolean startSlash() {
+		if (drawn && slashLeft == 0) {
+			slashLeft = SLASH_TICKS;
+			return true;
+		}
+		return false;
+	}
+
+	public static float slashProgress(float partialTick) {
+		if (slashLeft == 0) return -1f;
+		return clamp01(1f - (slashLeft - partialTick) / SLASH_TICKS);
+	}
+
+	/** Der Halbmond wird im Verlauf blasser (3 Stufen). */
+	public static ItemStack slashStack(float u) {
+		int i = u < 0.35f ? 0 : (u < 0.7f ? 1 : 2);
+		if (SLASH_STACKS[i] == null) {
+			ItemStack st = new ItemStack(Items.STICK);
+			st.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("knifeflip", "slash" + i));
+			SLASH_STACKS[i] = st;
+		}
+		return SLASH_STACKS[i];
+	}
+
+	/** Lage des Halbmonds: schwingt von rechts nach links durch und wird dabei größer. */
+	public static void applySlashPose(PoseStack ps, float u, float side) {
+		final float px = PX * side;
+		float e = easeOut(u);
+		ps.translate(px, PY, PZ);
+		ps.translate(0f, 0.03f, 0.08f);
+		ps.mulPose(Axis.ZP.rotationDegrees(side * (28f - 60f * e)));
+		float sc = 0.75f + 0.55f * e;
+		ps.scale(sc, sc, sc);
+		ps.translate(-px, -PY, -PZ);
+	}
+
+	/** Lage des Messers relativ zur Hand (einstellbar im Spiel mit der Taste K). */
+	private static void knifeFrame(PoseStack ps, float side) {
+		final float px = PX * side;
+		ps.translate(KNIFE_DX + KnifeTuning.knifeDx, KNIFE_DY + KnifeTuning.knifeDy, KNIFE_DZ + KnifeTuning.knifeDz);
+		ps.translate(px, PY, PZ);
+		ps.mulPose(Axis.ZP.rotationDegrees(KnifeTuning.knifeRot));
+		float ks = KnifeTuning.knifeScale;
+		ps.scale(ks, ks, ks);
+		ps.translate(-px, -PY, -PZ);
 	}
 
 	/** Position/Drehung des Messers zum Tricks-Zeitpunkt t (0..1). Wird auch für den Schweif benutzt. */
@@ -213,84 +295,36 @@ public class KnifeState {
 		ps.translate(-px, -PY, -PZ);
 	}
 
-	// ----- Schweif (leuchtende Bänder hinter der Klinge) -----
+	// ----- Schweif: durchsichtige Nachbilder des Messers -----
 
-	private static int argb(float alpha, int rgb) {
-		int a = Math.max(0, Math.min(255, (int) (alpha * 255f)));
-		return (a << 24) | (rgb & 0xFFFFFF);
-	}
+	private static final ItemStack[] GHOST_STACKS = new ItemStack[GHOSTS];
 
-	private static int mix(float f) { // f = 0: Pink (frisch) .. 1: Lila (alt)
-		int r = (int) (((PINK >> 16) & 255) * (1f - f) + ((PURPLE >> 16) & 255) * f);
-		int g = (int) (((PINK >> 8) & 255) * (1f - f) + ((PURPLE >> 8) & 255) * f);
-		int b = (int) ((PINK & 255) * (1f - f) + (PURPLE & 255) * f);
-		return (r << 16) | (g << 8) | b;
-	}
-
-	private static void quad(VertexConsumer vc, PoseStack.Pose pose, float[] p0, float[] p1, float[] p2, float[] p3,
-			int c0, int c1, int c2, int c3) {
-		vc.addVertex(pose, p0[0], p0[1], p0[2]).setColor(c0);
-		vc.addVertex(pose, p1[0], p1[1], p1[2]).setColor(c1);
-		vc.addVertex(pose, p2[0], p2[1], p2[2]).setColor(c2);
-		vc.addVertex(pose, p3[0], p3[1], p3[2]).setColor(c3);
-		// Rückseite, damit das Band von beiden Seiten sichtbar ist
-		vc.addVertex(pose, p3[0], p3[1], p3[2]).setColor(c3);
-		vc.addVertex(pose, p2[0], p2[1], p2[2]).setColor(c2);
-		vc.addVertex(pose, p1[0], p1[1], p1[2]).setColor(c1);
-		vc.addVertex(pose, p0[0], p0[1], p0[2]).setColor(c0);
-	}
-
-	private static float[] toPose(Matrix4f m, float lx, float ly) {
-		Vector3f v = new Vector3f();
-		m.transformPosition(lx * MODEL_UNIT, ly * MODEL_UNIT, 0f, v);
-		return new float[] {v.x, v.y, v.z};
-	}
-
-	/**
-	 * Zeichnet den Schweif: Die Klinge zieht leuchtende Bänder (Pink -> Lila) hinter sich her,
-	 * die sehr schnell verblassen. Beim Spin entsteht so der Kreis, beim Wurf die Kurve.
-	 * Muss im Koordinatensystem von applyBase() aufgerufen werden.
-	 */
-	public static void submitTrail(SubmitNodeCollector collector, PoseStack ps, float partialTick, float side) {
-		float t = cycleProgress(partialTick);
-		if (t < 0f) return;
-
-		final int n = 14;
-		final float step = 0.45f / CYCLE_TICKS; // zeitlicher Abstand der Stützpunkte
-		float[][] a = new float[n][];
-		float[][] b = new float[n][];
-		float[][] c = new float[n][];
-		int count = 0;
-		for (int i = 0; i < n; i++) {
-			float ti = t - i * step;
-			if (ti < 0f) break;
-			PoseStack tmp = new PoseStack();
-			tmp.translate(KNIFE_DX * side, KNIFE_DY, KNIFE_DZ);
-			spinPose(tmp, ti, side);
-			tmp.translate(PX * side, PY, PZ); // Item-Ursprung (Ring) in der Hand
-			Matrix4f m = tmp.last().pose();
-			a[i] = toPose(m, BLADE_MID[0], BLADE_MID[1]);
-			b[i] = toPose(m, BLADE_TIP[0], BLADE_TIP[1]);
-			c[i] = toPose(m, BLADE_TIP[0] * 1.35f, BLADE_TIP[1] * 1.35f);
-			count++;
+	/** Nachbild Nummer i (0 = frisch/hell ... GHOSTS-1 = alt/blass); nur zur Darstellung. */
+	public static ItemStack ghostStack(int i) {
+		if (GHOST_STACKS[i] == null) {
+			ItemStack st = new ItemStack(Items.STICK);
+			st.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("knifeflip", "ghost" + i));
+			GHOST_STACKS[i] = st;
 		}
-		if (count < 2) return;
+		return GHOST_STACKS[i];
+	}
 
-		final int cnt = count;
-		collector.submitCustomGeometry(ps, RenderTypes.debugFilledBox(), (pose, vc) -> {
-			for (int i = 0; i < cnt - 1; i++) {
-				float f0 = 1f - (float) i / (cnt - 1);
-				float f1 = 1f - (float) (i + 1) / (cnt - 1);
-				int col0 = mix(1f - f0), col1 = mix(1f - f1);
-				// Kern: Mitte -> Spitze
-				quad(vc, pose, a[i], b[i], b[i + 1], a[i + 1],
-						argb(0.30f * f0 * f0, col0), argb(0.42f * f0 * f0, col0),
-						argb(0.42f * f1 * f1, col1), argb(0.30f * f1 * f1, col1));
-				// Glühen: Spitze -> außen
-				quad(vc, pose, b[i], c[i], c[i + 1], b[i + 1],
-						argb(0.16f * f0 * f0, col0), argb(0.0f, col0),
-						argb(0.0f, col1), argb(0.16f * f1 * f1, col1));
-			}
-		});
+	public static boolean trailEnabled() {
+		return KnifeTuning.trail;
+	}
+
+	/** Zeitpunkt (0..1) des i-ten Nachbilds (i = 1..GHOSTS) oder -1, wenn es nicht angezeigt wird. */
+	public static float ghostTime(float partialTick, int i) {
+		float t = cycleProgress(partialTick);
+		if (t < 0f) return -1f;
+		float ti = t - i * GHOST_GAP;
+		return ti < 0f ? -1f : ti;
+	}
+
+	/** Lage des i-ten Nachbilds: wie das Messer, nur zu einem früheren Zeitpunkt und minimal nach hinten versetzt. */
+	public static void applyGhostPose(PoseStack ps, float ti, float side, int i) {
+		knifeFrame(ps, side);
+		ps.translate(0f, 0f, -0.004f * i);
+		spinPose(ps, ti, side);
 	}
 }
