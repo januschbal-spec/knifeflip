@@ -1,0 +1,19 @@
+{
+  "key.knifeflip.draw": "Draw / Holster Knife",
+  "key.knifeflip.flip": "Flip Knife",
+  "key.category.knifeflip.keys": "Knife Flip",
+  "key.knifeflip.tune": "Tuning mode on/off (saves on exit)",
+  "key.knifeflip.up": "Tune: up",
+  "key.knifeflip.down": "Tune: down",
+  "key.knifeflip.left": "Tune: left",
+  "key.knifeflip.right": "Tune: right",
+  "key.knifeflip.near": "Tune: closer",
+  "key.knifeflip.far": "Tune: farther",
+  "key.knifeflip.rotl": "Tune: rotate left",
+  "key.knifeflip.rotr": "Tune: rotate right",
+  "key.knifeflip.big": "Tune: bigger",
+  "key.knifeflip.small": "Tune: smaller",
+  "key.knifeflip.all": "Tune: move hand and knife together (hold)",
+  "key.knifeflip.reset": "Tune: reset",
+  "key.knifeflip.trail": "Trail on/off"
+}
