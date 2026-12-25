@@ -202,7 +202,6 @@ public class KnifeState {
 	 */
 	public static void applyArm(PoseStack ps, float partialTick, float side) {
 		final float px = PX * side;
-		float shrink = smooth(armEnvelope(partialTick));
 		float tx = 0f, ty = 0f, rz = 0f;
 
 		float t = cycleProgress(partialTick);
@@ -237,10 +236,19 @@ public class KnifeState {
 			rz += side * 24f * swing;
 		}
 
-		ps.translate(tx + 0.05f * side * shrink, ty - 0.10f * shrink, 0f);
+		ps.translate(tx, ty, 0f);
 		ps.translate(px, PY, PZ);
 		ps.mulPose(Axis.ZP.rotationDegrees(rz));
-		float sc = 1f - 0.30f * shrink;
+		float sc = KnifeTuning.armScale; // Hand bleibt immer gleich groß
+		ps.scale(sc, sc, sc);
+		ps.translate(-px, -PY, -PZ);
+	}
+
+	/** Kleine Hand auch ohne Messer: gleiche Größe wie mit Messer, an der Faust verankert. */
+	public static void applySmallHand(PoseStack ps, float side) {
+		final float px = PX * side;
+		float sc = KnifeTuning.armScale;
+		ps.translate(px, PY, PZ);
 		ps.scale(sc, sc, sc);
 		ps.translate(-px, -PY, -PZ);
 	}

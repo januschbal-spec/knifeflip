@@ -2,6 +2,7 @@ package de.knifeflip.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.knifeflip.KnifeState;
+import de.knifeflip.KnifeTuning;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -25,6 +26,33 @@ public abstract class ItemInHandRendererMixin {
 	protected abstract void renderArmWithItem(AbstractClientPlayer player, float partialTick, float xRot,
 			InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
 			SubmitNodeCollector collector, int light);
+
+	@Unique
+	private static boolean knifeflip$smallHand(InteractionHand hand, ItemStack stack) {
+		return !knifeflip$rendering && hand == InteractionHand.MAIN_HAND && stack.isEmpty()
+				&& !KnifeState.isDrawn() && KnifeTuning.armScale < 0.999f;
+	}
+
+	/** Leere Hand ohne Messer: die Hand ist genauso klein wie mit Messer. */
+	@Inject(method = "renderArmWithItem", at = @At("HEAD"))
+	private void knifeflip$smallHandStart(AbstractClientPlayer player, float partialTick, float xRot,
+			InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
+			SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		if (knifeflip$smallHand(hand, stack)) {
+			poseStack.pushPose();
+			float side = player.getMainArm() == HumanoidArm.RIGHT ? 1f : -1f;
+			KnifeState.applySmallHand(poseStack, side);
+		}
+	}
+
+	@Inject(method = "renderArmWithItem", at = @At("RETURN"))
+	private void knifeflip$smallHandEnd(AbstractClientPlayer player, float partialTick, float xRot,
+			InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
+			SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		if (knifeflip$smallHand(hand, stack)) {
+			poseStack.popPose();
+		}
+	}
 
 	/**
 	 * Leere Haupthand + Messer gezogen: Wir zeichnen die Hand (wie im Original bei leerer Hand)

@@ -17,6 +17,8 @@ public class KnifeTuning {
 	public static float knifeDx = 0f, knifeDy = 0f, knifeDz = 0.10f, knifeRot = 0f, knifeScale = 1f;
 	// Hand + Messer zusammen
 	public static float baseDx = 0f, baseDy = 0f, baseScale = 1f;
+	// Größe der Hand/des Arms (immer gleich, auch ohne Messer). 1.0 = normal, kleiner = kleinere Hand
+	public static float armScale = 0.75f;
 	// Schweif (Nachbilder) an/aus
 	public static boolean trail = true;
 
@@ -41,6 +43,7 @@ public class KnifeTuning {
 		baseDx = 0f;
 		baseDy = 0f;
 		baseScale = 1f;
+		armScale = 0.75f;
 	}
 
 	public static void load() {
@@ -57,6 +60,7 @@ public class KnifeTuning {
 			baseDx = get(p, "baseDx", baseDx);
 			baseDy = get(p, "baseDy", baseDy);
 			baseScale = get(p, "baseScale", baseScale);
+			armScale = get(p, "armScale", armScale);
 			trail = Boolean.parseBoolean(p.getProperty("trail", String.valueOf(trail)));
 		} catch (IOException | RuntimeException e) {
 			// Datei kaputt: Standardwerte bleiben
@@ -73,6 +77,7 @@ public class KnifeTuning {
 		p.setProperty("baseDx", String.valueOf(baseDx));
 		p.setProperty("baseDy", String.valueOf(baseDy));
 		p.setProperty("baseScale", String.valueOf(baseScale));
+		p.setProperty("armScale", String.valueOf(armScale));
 		p.setProperty("trail", String.valueOf(trail));
 		try (OutputStream out = Files.newOutputStream(file())) {
 			p.store(out, "Knife Flip - Einstellungen (werden im Spiel mit der Taste K veraendert)");

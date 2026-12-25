@@ -122,6 +122,7 @@ public class KnifeFlipClient implements ClientModInitializer {
 					KnifeTuning.baseDx += mx * step;
 					KnifeTuning.baseDy += my * step;
 					KnifeTuning.baseScale = Math.max(0.3f, Math.min(3f, KnifeTuning.baseScale * (1f + ms * 0.01f)));
+					KnifeTuning.armScale = Math.max(0.3f, Math.min(1.5f, KnifeTuning.armScale * (1f + mz * 0.01f)));
 				} else {
 					KnifeTuning.knifeDx += mx * step;
 					KnifeTuning.knifeDy += my * step;
@@ -132,9 +133,10 @@ public class KnifeFlipClient implements ClientModInitializer {
 				tuneTick++;
 				if (tuneTick % 4 == 0) {
 					client.gui.setOverlayMessage(Component.literal(String.format(java.util.Locale.ROOT,
-							"Messer: x %.2f  y %.2f  z %.2f  Drehung %.0f  Groesse %.2f   |   Hand: x %.2f  y %.2f  Groesse %.2f",
+							"Messer: x %.2f  y %.2f  z %.2f  Drehung %.0f  Groesse %.2f   |   Hand+Messer: x %.2f  y %.2f  Groesse %.2f   |   Arm %.2f",
 							KnifeTuning.knifeDx, KnifeTuning.knifeDy, KnifeTuning.knifeDz, KnifeTuning.knifeRot,
-							KnifeTuning.knifeScale, KnifeTuning.baseDx, KnifeTuning.baseDy, KnifeTuning.baseScale)),
+							KnifeTuning.knifeScale, KnifeTuning.baseDx, KnifeTuning.baseDy, KnifeTuning.baseScale,
+							KnifeTuning.armScale)),
 							false);
 				}
 			}
