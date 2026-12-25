@@ -51,7 +51,19 @@ public abstract class ItemInHandRendererMixin {
 						collector, light);
 				poseStack.popPose();
 
-				// 2) Schweif: durchsichtige Nachbilder, die dem Messer hinterherziehen (zuerst die ältesten)
+				// 2) Spin-Ring: der große lila Bogen um die Faust (nur während des Ring-Spins)
+				int ring = KnifeState.ringStage(partialTick);
+				if (ring >= 0) {
+					poseStack.pushPose();
+					KnifeState.applyRingPose(poseStack, partialTick, side);
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.ringStack(ring),
+							equipProgress, poseStack, collector, light);
+					poseStack.popPose();
+				}
+
+				boolean hidden = KnifeState.knifeHidden(partialTick);
+
+				// 3) Nachbilder: beim Ring-Spin ein wirbelnder Schleier, beim Wurf ein Schweif (zuerst die ältesten)
 				if (KnifeState.trailEnabled()) {
 					for (int i = KnifeState.GHOSTS; i >= 1; i--) {
 						float ti = KnifeState.ghostTime(partialTick, i);
@@ -64,20 +76,22 @@ public abstract class ItemInHandRendererMixin {
 					}
 				}
 
-				// 3) das Messer – nur das dreht sich um den Finger
-				poseStack.pushPose();
-				KnifeState.applySpin(poseStack, partialTick, side);
-				this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.stack(), equipProgress,
-						poseStack, collector, light);
-				poseStack.popPose();
-
-				// 4) Schlag-Effekt: lila Halbmond (nur kurz nach einem Linksklick)
-				float slash = KnifeState.slashProgress(partialTick);
-				if (slash >= 0f) {
+				// 4) Schlag: langer dünner Schweif von der Faust bis zum Messer
+				int band = KnifeState.bandStage(partialTick);
+				if (band >= 0 && KnifeState.trailEnabled() && KnifeState.bandVisible(partialTick)) {
 					poseStack.pushPose();
-					KnifeState.applySlashPose(poseStack, slash, side);
-					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.slashStack(slash),
+					KnifeState.applyBandPose(poseStack, partialTick, side);
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.bandStack(band),
 							equipProgress, poseStack, collector, light);
+					poseStack.popPose();
+				}
+
+				// 5) das Messer selbst (beim Ring-Spin unsichtbar, wie im Video)
+				if (!hidden) {
+					poseStack.pushPose();
+					KnifeState.applySpin(poseStack, partialTick, side);
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.stack(), equipProgress,
+							poseStack, collector, light);
 					poseStack.popPose();
 				}
 
