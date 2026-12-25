@@ -245,6 +245,26 @@ public class KnifeState {
 	}
 
 	/** Kleine Hand auch ohne Messer: gleiche Größe wie mit Messer, an der Faust verankert. */
+	/** Tiefe, um die die Hand beim Halten vor das Messer rückt (Blöcke). */
+	private static final float FRONT_DEPTH = 0.32f;
+
+	/** Hält die Hand das Messer gerade (Messer sitzt an der Faust)? Dann kommt die Hand VOR das Messer. */
+	public static boolean handHoldsKnife(float partialTick) {
+		if (!drawn || !KnifeTuning.handFront) return false;
+		if (slashProgress(partialTick) >= 0f) return false;
+		float t = cycleProgress(partialTick);
+		return t < 0f || (t >= PB && t < PC) || t >= PD;
+	}
+
+	/**
+	 * Schiebt alles Folgende näher zur Kamera, ohne dass es größer oder verschoben wirkt
+	 * (gleichmäßig verkleinern um den Kamerapunkt). Muss ganz außen vor applyBase() stehen.
+	 */
+	public static void applyFrontDepth(PoseStack ps) {
+		float s = (0.72f - FRONT_DEPTH) / 0.72f;
+		ps.scale(s, s, s);
+	}
+
 	public static void applySmallHand(PoseStack ps, float side) {
 		final float px = PX * side;
 		float sc = KnifeTuning.armScale;

@@ -38,6 +38,7 @@ public class KnifeFlipClient implements ClientModInitializer {
 
 		// Einstellmodus: Messer und Hand im Spiel selbst verschieben (wird gespeichert)
 		KeyMapping trailKey = key("key.knifeflip.trail", GLFW.GLFW_KEY_J, category);
+		KeyMapping frontKey = key("key.knifeflip.handfront", GLFW.GLFW_KEY_U, category);
 		KeyMapping tuneKey = key("key.knifeflip.tune", GLFW.GLFW_KEY_K, category);
 		KeyMapping kUp = key("key.knifeflip.up", GLFW.GLFW_KEY_UP, category);
 		KeyMapping kDown = key("key.knifeflip.down", GLFW.GLFW_KEY_DOWN, category);
@@ -92,6 +93,14 @@ public class KnifeFlipClient implements ClientModInitializer {
 				KnifeTuning.save();
 				client.gui.setOverlayMessage(Component.literal(
 						KnifeTuning.trail ? "Schweif: AN" : "Schweif: AUS"), false);
+			}
+
+			// ---- Hand vor/hinter dem Messer (Taste U) ----
+			while (frontKey.consumeClick()) {
+				KnifeTuning.handFront = !KnifeTuning.handFront;
+				KnifeTuning.save();
+				client.gui.setOverlayMessage(Component.literal(
+						KnifeTuning.handFront ? "Hand vor dem Messer: AN" : "Hand vor dem Messer: AUS"), false);
 			}
 
 			// ---- Einstellmodus (Taste K) ----

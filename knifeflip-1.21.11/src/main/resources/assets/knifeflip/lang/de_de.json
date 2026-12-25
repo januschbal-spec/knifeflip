@@ -15,5 +15,6 @@
   "key.knifeflip.small": "Einstellen: kleiner",
   "key.knifeflip.all": "Einstellen: Hand und Messer zusammen (gedrueckt halten)",
   "key.knifeflip.reset": "Einstellen: zuruecksetzen",
-  "key.knifeflip.trail": "Schweif an/aus"
+  "key.knifeflip.trail": "Schweif an/aus",
+  "key.knifeflip.handfront": "Hand vor dem Messer an/aus"
 }

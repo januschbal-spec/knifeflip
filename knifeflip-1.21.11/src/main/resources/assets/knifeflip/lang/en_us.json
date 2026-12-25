@@ -15,5 +15,6 @@
   "key.knifeflip.small": "Tune: smaller",
   "key.knifeflip.all": "Tune: move hand and knife together (hold)",
   "key.knifeflip.reset": "Tune: reset",
-  "key.knifeflip.trail": "Trail on/off"
+  "key.knifeflip.trail": "Trail on/off",
+  "key.knifeflip.handfront": "Hand in front of knife on/off"
 }

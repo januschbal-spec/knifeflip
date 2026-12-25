@@ -72,12 +72,15 @@ public abstract class ItemInHandRendererMixin {
 				poseStack.pushPose();
 				KnifeState.applyBase(poseStack, partialTick, side);
 
-				// 1) die Hand (wird beim Trick kleiner und rutscht aus dem Weg)
-				poseStack.pushPose();
-				KnifeState.applyArm(poseStack, partialTick, side);
-				this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, stack, equipProgress, poseStack,
-						collector, light);
-				poseStack.popPose();
+				// 1) die Hand – beim Halten kommt sie erst ganz am Ende VOR das Messer
+				boolean holdFront = KnifeState.handHoldsKnife(partialTick);
+				if (!holdFront) {
+					poseStack.pushPose();
+					KnifeState.applyArm(poseStack, partialTick, side);
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, stack, equipProgress, poseStack,
+							collector, light);
+					poseStack.popPose();
+				}
 
 				// 2) Spin-Ring: der große lila Bogen um die Faust (nur während des Ring-Spins)
 				int ring = KnifeState.ringStage(partialTick);
@@ -124,6 +127,19 @@ public abstract class ItemInHandRendererMixin {
 				}
 
 				poseStack.popPose();
+
+				// 6) Die Hand vor dem Messer: Griff steckt in der Faust, Ring und Klinge schauen heraus
+				if (holdFront) {
+					poseStack.pushPose();
+					KnifeState.applyFrontDepth(poseStack);
+					KnifeState.applyBase(poseStack, partialTick, side);
+					poseStack.pushPose();
+					KnifeState.applyArm(poseStack, partialTick, side);
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, stack, equipProgress, poseStack,
+							collector, light);
+					poseStack.popPose();
+					poseStack.popPose();
+				}
 			} finally {
 				knifeflip$rendering = false;
 			}
