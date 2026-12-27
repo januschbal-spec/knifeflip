@@ -23,8 +23,6 @@ public class KnifeTuning {
 	public static boolean trail = true;
 	// Hand wird beim Halten VOR dem Messer gezeichnet (Griff steckt in der Faust, Ring schaut oben raus)
 	public static boolean handFront = true;
-	// Messer in der linken Hand (true) oder in der rechten (false)
-	public static boolean leftHand = false;
 	private static final int CONFIG_VERSION = 3;
 
 	private static Path file() {
@@ -60,7 +58,6 @@ public class KnifeTuning {
 			handFront = Boolean.parseBoolean(p.getProperty("handFront", String.valueOf(handFront)));
 			// Alte Dateien (vor Version 2) enthielten die früheren Standardwerte -> neue Standardwerte behalten
 			if (get(p, "cfgVersion", 1f) < CONFIG_VERSION) return;
-			leftHand = Boolean.parseBoolean(p.getProperty("leftHand", String.valueOf(leftHand)));
 			knifeDx = get(p, "knifeDx", knifeDx);
 			knifeDy = get(p, "knifeDy", knifeDy);
 			knifeDz = get(p, "knifeDz", knifeDz);
@@ -89,7 +86,6 @@ public class KnifeTuning {
 		p.setProperty("armScale", String.valueOf(armScale));
 		p.setProperty("trail", String.valueOf(trail));
 		p.setProperty("handFront", String.valueOf(handFront));
-		p.setProperty("leftHand", String.valueOf(leftHand));
 		p.setProperty("cfgVersion", String.valueOf(CONFIG_VERSION));
 		try (OutputStream out = Files.newOutputStream(file())) {
 			p.store(out, "Knife Flip - Einstellungen (werden im Spiel mit der Taste K veraendert)");

@@ -70,9 +70,6 @@ public class KnifeState {
 		});
 	}
 
-	/** Wird kurz während unseres Zeichnens auf true gesetzt: Das Spiel soll dann den LINKEN Arm benutzen. */
-	public static boolean forceLeftArm = false;
-
 	public static ItemStack stack(float side) {
 		return modelStack(side < 0f ? "knife_l" : "knife");
 	}

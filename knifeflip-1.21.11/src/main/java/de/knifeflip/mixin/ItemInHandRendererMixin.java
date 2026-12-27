@@ -67,11 +67,7 @@ public abstract class ItemInHandRendererMixin {
 		if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && KnifeState.isDrawn()) {
 			knifeflip$rendering = true;
 			try {
-				// Messer in der linken Hand? Dann benutzt das Spiel für unser Zeichnen den linken Arm.
-				HumanoidArm realArm = player.getMainArm();
-				boolean left = KnifeTuning.leftHand;
-				float side = (left ? HumanoidArm.LEFT : realArm) == HumanoidArm.RIGHT ? 1f : -1f;
-				KnifeState.forceLeftArm = left;
+				float side = player.getMainArm() == HumanoidArm.RIGHT ? 1f : -1f;
 
 				poseStack.pushPose();
 				KnifeState.applyBase(poseStack, partialTick, side);
@@ -145,7 +141,6 @@ public abstract class ItemInHandRendererMixin {
 					poseStack.popPose();
 				}
 			} finally {
-				KnifeState.forceLeftArm = false;
 				knifeflip$rendering = false;
 			}
 			ci.cancel();
