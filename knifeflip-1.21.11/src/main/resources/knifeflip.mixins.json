@@ -3,7 +3,8 @@
   "package": "de.knifeflip.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ItemInHandRendererMixin"
+    "ItemInHandRendererMixin",
+    "PlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

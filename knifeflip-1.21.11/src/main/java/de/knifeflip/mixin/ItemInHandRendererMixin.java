@@ -67,7 +67,11 @@ public abstract class ItemInHandRendererMixin {
 		if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && KnifeState.isDrawn()) {
 			knifeflip$rendering = true;
 			try {
-				float side = player.getMainArm() == HumanoidArm.RIGHT ? 1f : -1f;
+				// Messer in der linken Hand? Dann benutzt das Spiel für unser Zeichnen den linken Arm.
+				HumanoidArm realArm = player.getMainArm();
+				boolean left = KnifeTuning.leftHand;
+				float side = (left ? HumanoidArm.LEFT : realArm) == HumanoidArm.RIGHT ? 1f : -1f;
+				KnifeState.forceLeftArm = left;
 
 				poseStack.pushPose();
 				KnifeState.applyBase(poseStack, partialTick, side);
@@ -101,7 +105,7 @@ public abstract class ItemInHandRendererMixin {
 						if (ti < 0f) continue;
 						poseStack.pushPose();
 						KnifeState.applyGhostPose(poseStack, ti, side, i);
-						this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.ghostStack(i - 1),
+						this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.ghostStack(i - 1, side),
 								equipProgress, poseStack, collector, light);
 						poseStack.popPose();
 					}
@@ -121,7 +125,7 @@ public abstract class ItemInHandRendererMixin {
 				if (!hidden) {
 					poseStack.pushPose();
 					KnifeState.applySpin(poseStack, partialTick, side);
-					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.stack(), equipProgress,
+					this.renderArmWithItem(player, partialTick, xRot, hand, 0.0f, KnifeState.stack(side), equipProgress,
 							poseStack, collector, light);
 					poseStack.popPose();
 				}
@@ -141,6 +145,7 @@ public abstract class ItemInHandRendererMixin {
 					poseStack.popPose();
 				}
 			} finally {
+				KnifeState.forceLeftArm = false;
 				knifeflip$rendering = false;
 			}
 			ci.cancel();

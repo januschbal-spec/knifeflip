@@ -45,6 +45,9 @@ public class KnifeState {
 
 	private static final float PX = 0.56f, PY = -0.52f, PZ = -0.72f; // Handposition (Item-Ursprung)
 
+	/** Beim Flippen rutscht das Messer zusätzlich so weit nach links (Blöcke), damit es nicht über die Faust nach rechts schwingt. */
+	private static final float FLIP_SHIFT = 0.28f;
+
 	public static final int GHOSTS = 6;
 	private static final float GHOST_GAP = 0.55f / CYCLE_TICKS;
 
@@ -67,12 +70,15 @@ public class KnifeState {
 		});
 	}
 
-	public static ItemStack stack() {
-		return modelStack("knife");
+	/** Wird kurz während unseres Zeichnens auf true gesetzt: Das Spiel soll dann den LINKEN Arm benutzen. */
+	public static boolean forceLeftArm = false;
+
+	public static ItemStack stack(float side) {
+		return modelStack(side < 0f ? "knife_l" : "knife");
 	}
 
-	public static ItemStack ghostStack(int i) {
-		return modelStack("ghost" + i);
+	public static ItemStack ghostStack(int i, float side) {
+		return modelStack("ghost" + i + (side < 0f ? "_l" : ""));
 	}
 
 	public static ItemStack ringStack(int stage) {
@@ -275,12 +281,19 @@ public class KnifeState {
 
 	// ----- Messer -----
 
+	/** Seitlicher Versatz während der Dauer-Animation (t = 0..1, kleiner 0 = keine Animation). */
+	private static float flipShift(float t) {
+		if (t < 0f) return 0f;
+		float env = smooth(clamp01(Math.min(t / 0.05f, (1f - t) / 0.08f)));
+		return -FLIP_SHIFT * env;
+	}
+
 	/** Lage des Messers relativ zur Hand (einstellbar im Spiel mit der Taste K). */
 	private static void knifeFrame(PoseStack ps, float side) {
 		final float px = PX * side;
 		ps.translate(KNIFE_DX + KnifeTuning.knifeDx, KNIFE_DY + KnifeTuning.knifeDy, KNIFE_DZ + KnifeTuning.knifeDz);
 		ps.translate(px, PY, PZ);
-		ps.mulPose(Axis.ZP.rotationDegrees(KnifeTuning.knifeRot));
+		ps.mulPose(Axis.ZP.rotationDegrees(KnifeTuning.knifeRot * side));
 		float ks = KnifeTuning.knifeScale;
 		ps.scale(ks, ks, ks);
 		ps.translate(-px, -PY, -PZ);
@@ -295,6 +308,7 @@ public class KnifeState {
 	public static void applySpin(PoseStack ps, float partialTick, float side) {
 		final float px = PX * side;
 		knifeFrame(ps, side);
+		ps.translate(flipShift(cycleProgress(partialTick)) * side, 0f, 0f);
 
 		// Ziehen: Messer wird hochgeschnippt und dreht sich fast einmal in die Hand
 		float d = clamp01((drawAge + partialTick) / DRAW_TICKS);
@@ -312,7 +326,7 @@ public class KnifeState {
 			slashOffset(su, side, o);
 			ps.translate(o[0], o[1], 0.05f);
 			ps.translate(px, PY, PZ);
-			ps.mulPose(Axis.ZP.rotationDegrees(o[2]));
+			ps.mulPose(Axis.ZP.rotationDegrees(o[2] * side));
 			ps.translate(-px, -PY, -PZ);
 			return;
 		}
@@ -359,7 +373,7 @@ public class KnifeState {
 		ps.translate(px, PY, PZ);
 		ps.translate(dx, dy, dz);
 		ps.mulPose(Axis.YP.rotationDegrees(tilt * side));
-		ps.mulPose(Axis.ZP.rotationDegrees(roll));
+		ps.mulPose(Axis.ZP.rotationDegrees(roll * side));
 		ps.mulPose(Axis.YP.rotationDegrees(-tilt * side));
 		ps.translate(-px, -PY, -PZ);
 	}
@@ -404,6 +418,7 @@ public class KnifeState {
 		slashOffset(u, side, o);
 		float dist = (float) Math.hypot(o[0], o[1]);
 		final float px = PX * side;
+		ps.translate(KNIFE_DX + KnifeTuning.knifeDx, KNIFE_DY + KnifeTuning.knifeDy, KNIFE_DZ + KnifeTuning.knifeDz);
 		ps.translate(px, PY, PZ);
 		ps.translate(o[0] / 2f, o[1] / 2f, 0.03f);
 		float ang = (float) Math.toDegrees(Math.atan2(o[1], o[0])) - 180f;
@@ -436,6 +451,9 @@ public class KnifeState {
 	public static void applyRingPose(PoseStack ps, float partialTick, float side) {
 		float t = cycleProgress(partialTick);
 		final float px = PX * side;
+		// Der Ring sitzt dort, wo das Messer gehalten wird (links an der Hand)
+		ps.translate(KNIFE_DX + KnifeTuning.knifeDx, KNIFE_DY + KnifeTuning.knifeDy, KNIFE_DZ + KnifeTuning.knifeDz);
+		ps.translate(flipShift(t) * side, 0f, 0f);
 		ps.translate(px, PY, PZ);
 		ps.translate(0f, 0f, 0.02f);
 		ps.mulPose(Axis.YP.rotationDegrees(RING_TILT * side));
@@ -458,7 +476,7 @@ public class KnifeState {
 
 	public static void applyGhostPose(PoseStack ps, float ti, float side, int i) {
 		knifeFrame(ps, side);
-		ps.translate(0f, 0f, -0.004f * i);
+		ps.translate(flipShift(ti) * side, 0f, -0.004f * i);
 		spinPose(ps, ti, side);
 	}
 }

@@ -14,7 +14,7 @@ import net.fabricmc.loader.api.FabricLoader;
  */
 public class KnifeTuning {
 	// Messer relativ zur Hand (in Blöcken / Grad / Faktor)
-	public static float knifeDx = 0f, knifeDy = 0f, knifeDz = 0.10f, knifeRot = -15f, knifeScale = 0.75f;
+	public static float knifeDx = -0.20f, knifeDy = 0f, knifeDz = 0.10f, knifeRot = -15f, knifeScale = 0.75f;
 	// Hand + Messer zusammen
 	public static float baseDx = 0f, baseDy = 0f, baseScale = 1f;
 	// Größe der Hand/des Arms (immer gleich, auch ohne Messer). 1.0 = normal, kleiner = kleinere Hand
@@ -23,7 +23,9 @@ public class KnifeTuning {
 	public static boolean trail = true;
 	// Hand wird beim Halten VOR dem Messer gezeichnet (Griff steckt in der Faust, Ring schaut oben raus)
 	public static boolean handFront = true;
-	private static final int CONFIG_VERSION = 2;
+	// Messer in der linken Hand (true) oder in der rechten (false)
+	public static boolean leftHand = false;
+	private static final int CONFIG_VERSION = 3;
 
 	private static Path file() {
 		return FabricLoader.getInstance().getConfigDir().resolve("knifeflip.properties");
@@ -38,7 +40,7 @@ public class KnifeTuning {
 	}
 
 	public static void reset() {
-		knifeDx = 0f;
+		knifeDx = -0.20f;
 		knifeDy = 0f;
 		knifeDz = 0.10f;
 		knifeRot = -15f;
@@ -58,6 +60,7 @@ public class KnifeTuning {
 			handFront = Boolean.parseBoolean(p.getProperty("handFront", String.valueOf(handFront)));
 			// Alte Dateien (vor Version 2) enthielten die früheren Standardwerte -> neue Standardwerte behalten
 			if (get(p, "cfgVersion", 1f) < CONFIG_VERSION) return;
+			leftHand = Boolean.parseBoolean(p.getProperty("leftHand", String.valueOf(leftHand)));
 			knifeDx = get(p, "knifeDx", knifeDx);
 			knifeDy = get(p, "knifeDy", knifeDy);
 			knifeDz = get(p, "knifeDz", knifeDz);
@@ -86,6 +89,7 @@ public class KnifeTuning {
 		p.setProperty("armScale", String.valueOf(armScale));
 		p.setProperty("trail", String.valueOf(trail));
 		p.setProperty("handFront", String.valueOf(handFront));
+		p.setProperty("leftHand", String.valueOf(leftHand));
 		p.setProperty("cfgVersion", String.valueOf(CONFIG_VERSION));
 		try (OutputStream out = Files.newOutputStream(file())) {
 			p.store(out, "Knife Flip - Einstellungen (werden im Spiel mit der Taste K veraendert)");
