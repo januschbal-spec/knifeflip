@@ -28,7 +28,7 @@ public class KnifeState {
 	/** Dauer der Dauer-Animation in Ticks (20 Ticks = 1 Sekunde). */
 	public static final int CYCLE_TICKS = 80;
 	/** Wurfhöhe in Blöcken. */
-	private static final float TOSS_HEIGHT = 0.55f;
+	private static final float TOSS_HEIGHT = 0.42f;
 	/** Neigung des Spin-Rings in Grad. */
 	private static final float RING_TILT = 25f;
 	/** Wie weit das Messer beim Schlag nach links fliegt (Blöcke). */
@@ -46,7 +46,7 @@ public class KnifeState {
 	private static final float PX = 0.56f, PY = -0.52f, PZ = -0.72f; // Handposition (Item-Ursprung)
 
 	/** Beim Flippen rutscht das Messer zusätzlich so weit nach links (Blöcke), damit es nicht über die Faust nach rechts schwingt. */
-	private static final float FLIP_SHIFT = 0.28f;
+	private static final float FLIP_SHIFT = 0.0f;   // 0 = das Messer bleibt beim Flippen immer an seinem Haltepunkt
 
 	public static final int GHOSTS = 6;
 	private static final float GHOST_GAP = 0.55f / CYCLE_TICKS;
@@ -359,7 +359,6 @@ public class KnifeState {
 			float arc = 4f * v * (1f - v);
 			roll = 1350f + 810f * smooth(v);                        // überschlägt sich in der Luft
 			dy = TOSS_HEIGHT * arc;
-			dx = -0.22f * side * (float) Math.sin(Math.PI * v);
 			dz = 0.08f * arc;
 		} else {
 			float w = (t - PD) / (1f - PD);
